@@ -34,6 +34,11 @@ sup{font-size:.7em;color:var(--mute)}
 .note{font-size:13px;color:var(--mute)}
 .head{max-width:900px}
 .videos{padding-top:0}
+#live-title{font-size:clamp(22px,2.6vw,32px);line-height:1.15}
+#live-title span{white-space:nowrap}
+#live-video{aspect-ratio:3240/856}
+@media(orientation:portrait) and (max-width:900px){#live-video{aspect-ratio:1540/1856}}
+@media(orientation:landscape) and (max-height:500px){#live-video{border-radius:6px}}
 .vrow{display:grid;grid-template-columns:minmax(0,2.86fr) minmax(0,2.06fr);gap:clamp(14px,2vw,28px);align-items:start}
 .res-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;margin-bottom:8px}
 .res-head h2{margin:0}
@@ -100,9 +105,13 @@ footer a,.abs a{color:inherit}
 
 <section class="band videos" id="live">
   <div class="wrap">
+    <h2 id="live-title">Snapshots in, volume out: <span>live-cell</span> video without <span>z-scanning</span></h2>
     <figure>
-      <video src="live_merged.mp4" poster="live_merged_poster.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="Live-cell time-lapse: the two snapshot inputs, the genZ reconstruction with a boxed region, and that region rotating in 3D"></video>
-      <figcaption><b>Snapshots in, volume out: live-cell video without z-scanning.</b> A live mitochondria time-lapse. Left to right: the Tetrapod-encoded snapshot, the standard snapshot, the z-stack genZ reconstructs from them frame by frame (colour encodes height from the glass, 1.6–4.6 µm), and the boxed region in 3D while the camera tours selected viewing angles.</figcaption>
+      <video id="live-video" poster="live_wide_poster.jpg" autoplay muted loop playsinline controls preload="metadata" aria-labelledby="live-title" aria-describedby="live-cap">
+        <source src="live_stacked.mp4" type="video/mp4" media="(orientation: portrait) and (max-width: 900px)">
+        <source src="live_wide.mp4" type="video/mp4">
+      </video>
+      <figcaption id="live-cap">A live mitochondria time-lapse. The two inputs, a Tetrapod (TP)-encoded snapshot and a standard snapshot, are used together; genZ reconstructs the z-stack from them frame by frame (color encodes height from the glass, 1.6–4.6 µm). The boxed region is shown in 3D while the camera tours selected viewing angles.</figcaption>
     </figure>
   </div>
 </section>
@@ -219,6 +228,19 @@ footer a,.abs a{color:inherit}
 
   for (const a of document.querySelectorAll('a[aria-disabled="true"]')) a.addEventListener("click", e => e.preventDefault());
 
+  // Live video: 2x2 layout on a portrait phone, 1x4 otherwise; rotating the phone swaps the file at the same time point.
+  const lv = document.getElementById("live-video"), upright = matchMedia("(orientation: portrait) and (max-width: 900px)");
+  const pickLive = () => {
+    const name = upright.matches ? "live_stacked" : "live_wide";
+    lv.poster = name + "_poster.jpg";
+    if (lv.currentSrc.includes(name + ".mp4")) return;
+    const t = lv.currentTime, playing = !lv.paused || (t === 0 && lv.autoplay);
+    lv.src = name + ".mp4";
+    lv.addEventListener("loadedmetadata", () => { if (t) lv.currentTime = t; if (playing) lv.play().catch(() => {}); }, { once: true });
+    lv.load();
+  };
+  upright.addEventListener("change", pickLive);
+
   const dv = document.querySelector("#dataset video");
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
     const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? dv.play().catch(() => {}) : dv.pause()), { threshold: 0.4 });
@@ -226,6 +248,7 @@ footer a,.abs a{color:inherit}
   } else {
     for (const v of document.querySelectorAll("#live video")) { v.removeAttribute("autoplay"); v.pause(); }
   }
+  pickLive();
 }
 </script>
 </body>
