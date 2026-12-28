@@ -56,6 +56,15 @@ sup{font-size:.7em;color:var(--mute)}
 .pair figure{position:relative}
 .pair img{border-radius:8px}
 .pair span{position:absolute;left:10px;top:8px;font:500 14px "Red Hat Text",sans-serif;color:#fff;text-shadow:0 1px 3px #000}
+.gal.with-in>div,.gal.with-in .pair{max-width:calc(var(--n)*310px)}
+.gal.with-in .pair{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+@media(max-width:700px){.gal.with-in>div,.gal.with-in .pair{max-width:620px}.gal.with-in .pair{grid-template-columns:repeat(2,minmax(0,1fr))}.gal.with-in .n3 figure:first-child{grid-column:1/-1;width:calc(50% - 5px);justify-self:center}}
+.tog{display:flex;width:fit-content;align-items:center;gap:10px;min-height:44px;margin:0 auto 14px;font:500 15px "Red Hat Text",sans-serif;cursor:pointer}
+.tog input{appearance:none;flex:none;width:44px;height:24px;margin:0;border-radius:999px;background:var(--mute);position:relative;cursor:pointer;transition:background .15s}
+.tog input::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.tog input:checked{background:var(--acc)}.tog input:checked::after{transform:translateX(20px)}
+.tog input:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.tog input,.tog input::after{transition:none}}
 .iou{font-size:14px;color:var(--mute);margin:4px 0 0}
 video,img{display:block;width:100%;max-width:100%;height:auto;border-radius:10px;background:#000}
 figure{margin:0}
@@ -135,6 +144,7 @@ footer a,.abs a{color:inherit}
     </div>
     <p class="abs" id="ds-note"></p>
     <div class="cbar"><span id="cb-lo"></span><i id="cb-grad"></i><span id="cb-hi"></span></div>
+    <label class="tog" for="show-in"><input type="checkbox" role="switch" id="show-in">View input image</label>
     <div class="gal" id="gal" role="tabpanel"></div>
   </div>
 </section>
@@ -194,19 +204,25 @@ footer a,.abs a{color:inherit}
 
   const G = {"mito": [{"iou": 0.7453667434365995}, {"iou": 0.7602655889145497}], "mt": [{"iou": 0.7851577264922189}, {"iou": 0.7657922324487185}], "sph": [{"iou": null}, {"iou": null}], "css_gradient": "linear-gradient(90deg,rgb(143,0,212),rgb(182,0,125),rgb(215,32,38),rgb(250,98,0),rgb(255,145,0),rgb(255,188,0),rgb(255,232,90),rgb(255,255,251),rgb(255,255,255))"};
   const DS = {
-    mito: { note: "Experimental Dual model: a standard and a Tetrapod-encoded snapshot of a fixed-cell mitochondria field, never seen in training. Reference: masked ground truth from the scanned stack.", lo: "0", hi: "3.0 µm", n: "Mitochondria" },
-    mt: { note: "Microtubules reconstructed by the model trained jointly with its learned phase mask on mitochondria and microtubules, with the raw (undehazed) standard stack as the target; the encoded snapshot is simulated from the measured stack. Held-out fields.", lo: "0", hi: "3.0 µm", n: "Microtubules" },
-    sph: { note: "Multicellular spheroids imaged on a second microscope (IncuCyte, 10×), reconstructed from a single experimental Tetrapod frame over 282 µm. Held-out spheroids; data from Opatovski et al. 2024.", lo: "6", hi: "282 µm", n: "Spheroid" }
+    mito: { note: "Experimental Dual model: a standard and a Tetrapod-encoded snapshot of a fixed-cell mitochondria field, never seen in training. Reference: masked ground truth from the scanned stack.", lo: "0", hi: "3.0 µm", n: "Mitochondria", inputs: ["Input 1: TP-encoded", "Input 2: standard"] },
+    mt: { note: "Microtubules reconstructed by the model trained jointly with its learned phase mask on mitochondria and microtubules, with the raw (undehazed) standard stack as the target; the encoded snapshot is simulated from the measured stack. Held-out fields.", lo: "0", hi: "3.0 µm", n: "Microtubules", inputs: ["Input: PSF-encoded"] },
+    sph: { note: "Multicellular spheroids imaged on a second microscope (IncuCyte, 10×), reconstructed from a single experimental Tetrapod frame over 282 µm. Held-out spheroids; data from Opatovski et al. 2024.", lo: "6", hi: "282 µm", n: "Spheroid", inputs: ["Input: TP-encoded"] }
   };
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   document.getElementById("cb-grad").style.background = G.css_gradient;
+  const inBox = document.getElementById("show-in");
+  inBox.checked = false;
   const show = ds => {
+    const ins = inBox.checked ? DS[ds].inputs : [], n = ins.length + 2, gal = document.getElementById("gal");
+    gal.classList.toggle("with-in", inBox.checked);
+    gal.style.setProperty("--n", n);
     for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-selected", b.dataset.ds === ds);
     document.getElementById("ds-note").textContent = DS[ds].note;
     document.getElementById("cb-lo").textContent = DS[ds].lo;
     document.getElementById("cb-hi").textContent = DS[ds].hi + " depth";
     document.getElementById("gal").setAttribute("aria-labelledby", "tab-" + ds);
-    document.getElementById("gal").innerHTML = G[ds].map((r, k) => `<div><div class="pair">
+    document.getElementById("gal").innerHTML = G[ds].map((r, k) => `<div><div class="pair n${n}">${ins.map((t, c) => `
+      <figure><img src="gallery/${ds}_${k + 1}_input${c + 1}.jpg" alt="${esc(DS[ds].n)} ${k + 1}, ${esc(t)} snapshot"><span>${esc(t)}</span></figure>`).join("")}
       <figure><img src="gallery/${ds}_${k + 1}_restored.jpg" alt="${esc(DS[ds].n)} ${k + 1}, genZ reconstruction, depth colour projection" loading="lazy"><span>genZ restored</span></figure>
       <figure><img src="gallery/${ds}_${k + 1}_gt.jpg" alt="${esc(DS[ds].n)} ${k + 1}, ground truth, depth colour projection" loading="lazy"><span>Ground truth</span></figure>
     </div>${r.iou != null ? `<p class="iou">IoU ${Number(r.iou).toFixed(2)}</p>` : ""}</div>`).join("");
@@ -217,6 +233,7 @@ footer a,.abs a{color:inherit}
     const bs = [...document.querySelectorAll(".seg button")], i = bs.findIndex(b => b.getAttribute("aria-selected") === "true");
     const n = bs[(i + (e.key === "ArrowRight" ? 1 : bs.length - 1)) % bs.length]; n.focus(); show(n.dataset.ds);
   });
+  inBox.addEventListener("change", () => show(document.querySelector('.seg button[aria-selected="true"]').dataset.ds));
   show("mito");
 
   const btn = document.getElementById("copy");
