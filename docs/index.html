@@ -192,7 +192,7 @@ footer a,.abs a{color:inherit}
   ];
   document.getElementById("stats").innerHTML = stats.map(([n, l]) => `<div class="stat"><strong>${n}</strong><span>${l}</span></div>`).join("");
 
-  const G = {"mito": [{"iou": 0.7453667434365995}, {"iou": 0.7602655889145497}], "mt": [{"iou": 0.7466169260668372}, {"iou": 0.6611343593363332}], "sph": [{"iou": null}, {"iou": null}], "css_gradient": "linear-gradient(90deg,rgb(143,0,212),rgb(182,0,125),rgb(215,32,38),rgb(250,98,0),rgb(255,145,0),rgb(255,188,0),rgb(255,232,90),rgb(255,255,251),rgb(255,255,255))"};
+  const G = {"mito": [{"iou": 0.7453667434365995}, {"iou": 0.7602655889145497}], "mt": [{"iou": 0.7851577264922189}, {"iou": 0.7657922324487185}], "sph": [{"iou": null}, {"iou": null}], "css_gradient": "linear-gradient(90deg,rgb(143,0,212),rgb(182,0,125),rgb(215,32,38),rgb(250,98,0),rgb(255,145,0),rgb(255,188,0),rgb(255,232,90),rgb(255,255,251),rgb(255,255,255))"};
   const DS = {
     mito: { note: "Experimental Dual model: a standard and a Tetrapod-encoded snapshot of a fixed-cell mitochondria field, never seen in training. Reference: masked ground truth from the scanned stack.", lo: "0", hi: "3.0 µm", n: "Mitochondria" },
     mt: { note: "Microtubules reconstructed by the model trained jointly with its learned phase mask on mitochondria and microtubules, with the raw (undehazed) standard stack as the target; the encoded snapshot is simulated from the measured stack. Held-out fields.", lo: "0", hi: "3.0 µm", n: "Microtubules" },
